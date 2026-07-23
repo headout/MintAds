@@ -13,7 +13,7 @@ import {
 import { useGenerateConfig } from '../hooks/useGenerateConfig';
 import { partitionByRecommendation, type Partitioned } from '../lib/recommend';
 import { api, ApiError } from '../lib/api';
-import type { Brand, GenerateInput, JourneyType, VideoFormat } from '../lib/types';
+import type { Brand, CreatorModel, GenerateInput, JourneyType, VideoFormat } from '../lib/types';
 import styles from './Generate.module.css';
 
 type FormState = {
@@ -24,6 +24,7 @@ type FormState = {
   angle: string;
   hook: string;
   video_format: VideoFormat;
+  creator_model: CreatorModel;
   additional_details: string;
 };
 
@@ -35,6 +36,7 @@ const INITIAL: FormState = {
   angle: '',
   hook: '',
   video_format: '9:16',
+  creator_model: 'kling',
   additional_details: '',
 };
 
@@ -53,6 +55,10 @@ const FORMAT_OPTIONS: SelectOption[] = [
   { value: '1:1', label: '1:1 — square' },
   { value: '16:9', label: '16:9 — landscape' },
   { value: 'all', label: 'All formats' },
+];
+const CREATOR_MODEL_OPTIONS: SelectOption[] = [
+  { value: 'kling', label: 'Kling' },
+  { value: 'seedance', label: 'Seedance 2.0' },
 ];
 
 /** Flatten a recommendation partition into grouped Select options. */
@@ -122,6 +128,7 @@ export function Generate() {
       angle: form.angle,
       hook: form.hook,
       video_format: form.video_format,
+      creator_model: form.creator_model,
       additional_details: form.additional_details.trim() || undefined,
     };
 
@@ -233,6 +240,13 @@ export function Generate() {
           options={FORMAT_OPTIONS}
           value={form.video_format}
           onChange={(v) => set('video_format', v as VideoFormat)}
+        />
+
+        <Select
+          label="Creator video model"
+          options={CREATOR_MODEL_OPTIONS}
+          value={form.creator_model}
+          onChange={(v) => set('creator_model', v as CreatorModel)}
         />
 
         <TextArea

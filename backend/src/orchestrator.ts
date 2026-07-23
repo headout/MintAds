@@ -4,6 +4,7 @@ import { db } from './db';
 import { fetchExperienceFacts } from './services/headout-client';
 import { generateScript } from './script-engine';
 import { generateAllVoSegments } from './services/elevenlabs-client';
+import { generateStartImages, generateEndCardImage } from './services/openai-image-client';
 import { generateVideoClips } from './services/fal-client';
 import { assembleAd } from './services/remotion-client';
 import { DATA_RUNS_DIR } from './paths';
@@ -141,29 +142,51 @@ async function runPipelineAsync(
     );
     console.log(`[pipeline:${adId}] Script generation OK — ${script.video_script.scenes.length} scenes, ${script.video_script.total_duration_sec}s`);
 
-    // 4. Video + Audio fan-out
-    console.log(`[pipeline:${adId}] Starting video + audio generation`);
-    await updateRunStatus(runId, 'generating', 'video_gen + audio_gen');
+    // 4. Start images (composite creator-in-venue) + Audio + Video fan-out
+    console.log(`[pipeline:${adId}] Starting start-image + audio generation`);
+    await updateRunStatus(runId, 'generating', 'start_images + audio_gen');
 
     const contentScenes = script.video_script.scenes.filter(s => s.beat !== 'cta');
     const nonLipSyncScenes = contentScenes.filter(s => !s.lip_sync);
     const lipSyncScenes = contentScenes.filter(s => s.lip_sync);
+    const ugcScenes = contentScenes.filter(s => s.shot_type === 'ugc_creator');
 
-    // Step 1: VO segments + non-lip-sync clips in parallel
-    const [voSegments, nonLipSyncClips] = await Promise.all([
+    // The branded end frame (gpt-image) only needs facts + script and is only consumed at
+    // assembly (the last step). gpt-image is slow (~2-3 min), so we must NOT let it gate video:
+    // kick it off now and await it just before assembly, so its latency runs concurrently with
+    // (and is hidden behind) video generation. It never throws — returns null → React EndCard.
+    const endCardPromise = generateEndCardImage(script, facts, runId, adId);
+
+    // Step 1: composite start images (creator placed in the venue, for character scenes) +
+    // VO segments. Both are independent and both are needed before video, so run in parallel.
+    // Seedance is imageless for creator scenes (persona prompt + venue photos), so the gpt-image
+    // composite would be unused — skip it to save the OpenAI cost. Kling still needs it.
+    const skipComposites = userInput.creator_model === 'seedance';
+    const [startImages, voSegments] = await Promise.all([
+      skipComposites
+        ? Promise.resolve(new Map<number, string>())
+        : generateStartImages(ugcScenes, script, facts, runId, adId),
       generateAllVoSegments(script, adId, runId),
-      nonLipSyncScenes.length > 0
-        ? generateVideoClips(nonLipSyncScenes, script, facts, runId, adId)
-        : Promise.resolve<VideoClipResult[]>([]),
     ]);
-    console.log(`[pipeline:${adId}] Audio OK — ${voSegments.length} VO segments`);
+    console.log(
+      skipComposites
+        ? `[pipeline:${adId}] Composites skipped (Seedance imageless creator); Audio OK — ${voSegments.length} VO segments`
+        : `[pipeline:${adId}] Start images OK — ${startImages.size}/${ugcScenes.length} composites; Audio OK — ${voSegments.length} VO segments`,
+    );
+
+    await updateRunStatus(runId, 'generating', 'video_gen');
+
+    // Step 2: non-lip-sync clips (ugc reaction scenes animate their composite)
+    const nonLipSyncClips: VideoClipResult[] = nonLipSyncScenes.length > 0
+      ? await generateVideoClips(nonLipSyncScenes, script, facts, runId, adId, undefined, startImages, userInput.creator_model)
+      : [];
     console.log(`[pipeline:${adId}] Non-lip-sync video OK — ${nonLipSyncClips.length} clips`);
 
-    // Step 2: Lip-sync clips — needs VO segments from Step 1
+    // Step 3: lip-sync clips — needs VO segments (Step 1) + composites
     let lipSyncClips: VideoClipResult[] = [];
     if (lipSyncScenes.length > 0) {
       lipSyncClips = await generateVideoClips(
-        lipSyncScenes, script, facts, runId, adId, voSegments,
+        lipSyncScenes, script, facts, runId, adId, voSegments, startImages, userInput.creator_model,
       );
       console.log(`[pipeline:${adId}] Lip-sync video OK — ${lipSyncClips.length} clips`);
     }
@@ -177,7 +200,10 @@ async function runPipelineAsync(
     // 5. Assembly
     console.log(`[pipeline:${adId}] Starting assembly`);
     await updateRunStatus(runId, 'assembling', 'assembly');
-    const assembly = await assembleAd(allClips, voSegments, script, userInput, runId, adId);
+    // Await the end frame here — by now it has had all of video generation to finish, so this
+    // rarely blocks. (null → React EndCard fallback.)
+    const endCardImagePath = await endCardPromise;
+    const assembly = await assembleAd(allClips, voSegments, script, userInput, runId, adId, endCardImagePath);
     console.log(`[pipeline:${adId}] Assembly OK — ${assembly.files.length} output file(s)`);
 
     // 6. Export & Finalize

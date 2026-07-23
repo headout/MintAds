@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, Audio, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Audio, Img, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
 import { EndCard, EndCardProps } from './EndCard';
 
 const MUSIC_FILES: Record<string, string> = {
@@ -7,6 +7,10 @@ const MUSIC_FILES: Record<string, string> = {
   good_times_upbeat: 'let-good-times-roll-ra-main-version-02-57-13553.mp3',
   blue_sunset_house: 'blue-sunset-matrika-main-version-45592-02-16.mp3',
 };
+
+// Headout brand purple — matches EndCard + the gpt-image end frame's background, so a portrait
+// (2:3) generated frame contained inside a 9:16 canvas shows seamless purple bars top/bottom.
+const HEADOUT_PURPLE = '#7700FF';
 
 export interface VoSegmentDef {
   sceneId: number;
@@ -21,13 +25,14 @@ export interface ClipDef {
   beat: string;
   sceneId: number;
   lipSync?: boolean;   // true = unmute video (audio baked in by Seedance); false = mute (VO track owns audio)
+  musicVolume?: number; // per-scene background-music level (0–1), already master-gain-scaled by the backend
 }
 
 export interface AdProps {
   clips: ClipDef[];
   voSegments: VoSegmentDef[]; // one per content scene (all non-cta scenes)
   bgMusicTheme?: string;
-  bgMusicVolume?: number; // 0–1, default 0.12
+  bgMusicVolume?: number; // fallback music level (0–1) for scenes with no per-clip musicVolume and the end card; default 0.2
   textOverlays: Array<{
     text: string;
     keyword: string;
@@ -37,6 +42,7 @@ export interface AdProps {
     durationSec: number;
   }>;
   endCard: EndCardProps;
+  endCardImageSrc?: string; // gpt-image branded end frame (9:16 only); when set, replaces the React EndCard
   fps: number;
 }
 
@@ -44,9 +50,10 @@ export const AdComposition: React.FC<AdProps> = ({
   clips,
   voSegments,
   bgMusicTheme,
-  bgMusicVolume = 0.4,
+  bgMusicVolume = 0.2,
   textOverlays,
   endCard,
+  endCardImageSrc,
   fps,
 }) => {
   // Pre-compute clip frame offsets — clips must arrive sorted by sceneId
@@ -59,6 +66,16 @@ export const AdComposition: React.FC<AdProps> = ({
   });
   const endCardStartFrame = acc;
   const endCardDurationFrames = Math.round(4 * fps);
+
+  // Background-music level ducks per scene: each clip carries its own master-gain-scaled
+  // musicVolume (from the script engine's ducking plan). Frames outside any clip (the end
+  // card) fall back to the baseline bgMusicVolume. Remotion samples this per frame.
+  const musicVolumeAtFrame = (f: number): number => {
+    const clip = clipsWithOffsets.find(
+      (c) => f >= c.startFrame && f < c.startFrame + c.durationFrames,
+    );
+    return clip?.musicVolume ?? bgMusicVolume;
+  };
 
   // Map sceneId → clip startFrame and durationFrames for VO placement and bounding
   const sceneStartFrame = new Map<number, number>(
@@ -87,9 +104,13 @@ export const AdComposition: React.FC<AdProps> = ({
         </Sequence>
       ))}
 
-      {/* End card (Remotion React component — not a Seedance clip) */}
+      {/* End card. Prefer the gpt-image branded frame (9:16 only); else the React EndCard. */}
       <Sequence from={endCardStartFrame} durationInFrames={endCardDurationFrames}>
-        <EndCard {...endCard} />
+        {endCardImageSrc ? (
+          <EndCardImage src={endCardImageSrc} />
+        ) : (
+          <EndCard {...endCard} />
+        )}
       </Sequence>
 
       {/* VO audio — ElevenLabs segments for non-lip-sync scenes only.
@@ -108,9 +129,9 @@ export const AdComposition: React.FC<AdProps> = ({
         );
       })}
 
-      {/* Background music — plays throughout at low volume */}
+      {/* Background music — plays throughout, ducking per scene (see musicVolumeAtFrame) */}
       {bgMusicTheme && MUSIC_FILES[bgMusicTheme] && (
-        <Audio src={staticFile(MUSIC_FILES[bgMusicTheme])} volume={bgMusicVolume} />
+        <Audio src={staticFile(MUSIC_FILES[bgMusicTheme])} volume={musicVolumeAtFrame} />
       )}
 
       {/* Text overlays — keyword style, fade in over first 8 frames */}
@@ -128,6 +149,21 @@ export const AdComposition: React.FC<AdProps> = ({
           />
         </Sequence>
       ))}
+    </AbsoluteFill>
+  );
+};
+
+// gpt-image branded end frame. The generated PNG is 2:3 (gpt-image max portrait); we contain it
+// on a Headout-purple fill so nothing is clipped and the bars blend into the design's own purple.
+const EndCardImage: React.FC<{ src: string }> = ({ src }) => {
+  const frame = useCurrentFrame();
+  const opacity = interpolate(frame, [0, 12], [0, 1], { extrapolateRight: 'clamp' });
+  return (
+    <AbsoluteFill style={{ backgroundColor: HEADOUT_PURPLE, opacity }}>
+      {/* cover fills the 9:16 frame edge-to-edge. gpt-image emits 2:3, so it pads the 9:16 design
+          with extra purple side-margins; cover crops exactly that padding back off — no off-color
+          bars, and content (which the prompt keeps in the centre) is preserved. */}
+      <Img src={src} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
     </AbsoluteFill>
   );
 };

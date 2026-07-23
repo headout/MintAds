@@ -3,6 +3,7 @@
 export type JourneyType = 'pre_trip' | 'in_trip';
 export type Brand = 'headout' | 'non_headout';
 export type VideoFormat = '9:16' | '1:1' | '16:9' | 'all';
+export type CreatorModel = 'seedance' | 'kling';
 
 /** Run-level lifecycle, written by the orchestrator. */
 export type RunStatus =
@@ -61,6 +62,7 @@ export interface GenerateInput {
   angle: string;
   hook: string;
   video_format: VideoFormat;
+  creator_model?: CreatorModel; // defaults to 'kling' server-side when omitted
   additional_details?: string;
 }
 

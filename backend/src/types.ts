@@ -46,6 +46,7 @@ export interface UserInput {
   angle: string;
   hook: string;
   video_format: '9:16' | '1:1' | '16:9' | 'all';
+  creator_model?: 'seedance' | 'kling'; // which model animates the ugc_creator (character) scenes; defaults to 'kling'
   additional_details?: string;
 }
 
@@ -109,6 +110,7 @@ export interface ScriptJson {
     total_duration_target_sec: number;
   };
   end_card: {
+    short_title?: string; // punchy, faithful ≤~30-char experience name for the gpt-image end frame
     price_display: string;
     rating_display: string;
     review_count_display: string;
@@ -147,6 +149,7 @@ export interface VideoClipResult {
   file_path: string;
   remote_url: string;
   duration_sec: number;
+  model_used?: string; // which model actually produced the clip: 'seedance' | 'kling' | 'wan'
 }
 
 export interface VoSegmentResult {

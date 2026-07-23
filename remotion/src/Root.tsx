@@ -7,7 +7,7 @@ export function RemotionRoot() {
     clips: [],
     voSegments: [],
     bgMusicTheme: undefined,
-    bgMusicVolume: 0.4,
+    bgMusicVolume: 0.2,
     textOverlays: [],
     endCard: {
       priceDisplay: '€45',

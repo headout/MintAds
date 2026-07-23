@@ -9,6 +9,7 @@ const router = Router();
 const VALID_JOURNEY_TYPES = ['pre_trip', 'in_trip'];
 const VALID_BRANDS = ['headout', 'non_headout'];
 const VALID_FORMATS = ['9:16', '1:1', '16:9', 'all'];
+const VALID_CREATOR_MODELS = ['seedance', 'kling'];
 
 router.post('/generate', asyncHandler(async (req: Request, res: Response) => {
   const {
@@ -19,6 +20,7 @@ router.post('/generate', asyncHandler(async (req: Request, res: Response) => {
     angle,
     hook,
     video_format,
+    creator_model,
     additional_details,
   } = req.body;
 
@@ -44,6 +46,9 @@ router.post('/generate', asyncHandler(async (req: Request, res: Response) => {
   }
   if (!VALID_FORMATS.includes(video_format)) {
     return res.status(400).json({ error: `video_format must be one of: ${VALID_FORMATS.join(', ')}` });
+  }
+  if (creator_model !== undefined && !VALID_CREATOR_MODELS.includes(creator_model)) {
+    return res.status(400).json({ error: `creator_model must be one of: ${VALID_CREATOR_MODELS.join(', ')}` });
   }
   if (additional_details && typeof additional_details === 'string' && additional_details.length > 500) {
     return res.status(400).json({ error: 'additional_details exceeds 500 characters' });
@@ -75,6 +80,8 @@ router.post('/generate', asyncHandler(async (req: Request, res: Response) => {
     angle,
     hook,
     video_format,
+    // Default to Kling (current behavior) when a caller omits the field.
+    creator_model: VALID_CREATOR_MODELS.includes(creator_model) ? creator_model : 'kling',
     additional_details: additional_details ? String(additional_details).trim() : undefined,
   };
 

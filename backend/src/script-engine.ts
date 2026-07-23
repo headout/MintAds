@@ -421,6 +421,7 @@ OUTPUT SCHEMA — output this exact structure
     "total_duration_target_sec": 31
   },
   "end_card": {
+    "short_title": "string — punchy, faithful experience name for the end frame, max ~30 chars (e.g. 'Colosseum tickets', 'Eiffel Tower tickets'). Shorten the real title; NEVER overstate, add superlatives, or invent anything.",
     "price_display": "string",
     "rating_display": "string",
     "review_count_display": "string",

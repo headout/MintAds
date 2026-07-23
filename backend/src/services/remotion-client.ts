@@ -34,6 +34,11 @@ const ASPECT_CONFIGS: Record<string, { width: number; height: number }> = {
   '16:9': { width: 1920, height: 1080 },
 };
 
+// Global "music sits under the dialogue" cut. The script engine authors per-scene ducking
+// levels (global_style.background_music_volume); we halve every one of them here so music
+// never overpowers the VO. Bump toward 1.0 to make music louder, toward 0 to make it quieter.
+const MUSIC_MASTER_GAIN = 0.5;
+
 // ---------------------------------------------------------------------------
 // Bundle (initialized once at server startup, reused for all renders)
 // ---------------------------------------------------------------------------
@@ -149,6 +154,7 @@ export async function assembleAd(
   userInput: UserInput,
   runId: number,
   adId: string,
+  endCardImagePath?: string | null, // gpt-image end frame (9:16 only); null → React EndCard
 ): Promise<AssemblyResult> {
   if (!bundleLocation) {
     throw new Error('Remotion bundle not initialized — call initRemotionBundle() at server startup.');
@@ -233,6 +239,19 @@ export async function assembleAd(
       // non-fatal — end card renders without photo
     }
 
+    // Per-scene background-music level. The script engine emits one float per non-cta scene,
+    // in scene order (global_style.background_music_volume). Zip it against the non-cta scenes
+    // (by scene_id, so it stays aligned with the sorted clips) and apply the master gain.
+    const nonCtaScenes = script.video_script.scenes.filter(s => s.beat !== 'cta');
+    const duckingLevels = script.video_script.global_style.background_music_volume ?? [];
+    const sceneIdToMusicVol = new Map<number, number>();
+    nonCtaScenes.forEach((scene, i) => {
+      const level = duckingLevels[i];
+      if (typeof level === 'number') {
+        sceneIdToMusicVol.set(scene.scene_id, level * MUSIC_MASTER_GAIN);
+      }
+    });
+
     // Build inputProps — shape must match AdProps in remotion/src/AdComposition.tsx
     const inputProps = {
       clips: sortedClips.map(c => {
@@ -243,6 +262,7 @@ export async function assembleAd(
           beat: c.beat,
           sceneId: c.scene_id,
           lipSync: scene?.lip_sync === true,
+          musicVolume: sceneIdToMusicVol.get(c.scene_id),
         };
       }),
       voSegments: [...voSegments]
@@ -258,6 +278,7 @@ export async function assembleAd(
         }),
       textOverlays,
       bgMusicTheme: script.video_script.global_style.bg_music_theme ?? undefined,
+      bgMusicVolume: 0.4 * MUSIC_MASTER_GAIN, // baseline for scenes without a ducking value + the end card
       endCard: {
         priceDisplay: script.end_card.price_display,
         ratingDisplay: script.end_card.rating_display,
@@ -279,13 +300,6 @@ export async function assembleAd(
     const outputDir = path.join(DATA_RUNS_DIR, adId, 'output');
     await fs.mkdir(outputDir, { recursive: true });
 
-    // Resolve composition once — all formats share the same inputProps and composition id
-    const baseComposition = await selectComposition({
-      serveUrl: bundleLocation,
-      id: 'AdComposition',
-      inputProps,
-    });
-
     const outputFiles: OutputFile[] = [];
 
     for (const format of formats) {
@@ -296,9 +310,27 @@ export async function assembleAd(
       console.log(`[remotion] Rendering ${format} (${width}×${height})…`);
       const tFmt = Date.now();
 
+      // The gpt-image end frame is a portrait 9:16 design — use it only for the 9:16 render;
+      // 1:1/16:9 fall back to the React EndCard (which adapts to any aspect ratio).
+      const fmtProps = {
+        ...inputProps,
+        endCardImageSrc:
+          format === '9:16' && endCardImagePath ? mediaServer.toUrl(endCardImagePath) : undefined,
+      };
+
+      // Resolve the composition PER FORMAT with the exact props we'll render. This is the step
+      // that actually sets the component's props — renderMedia's `inputProps` do NOT override
+      // what selectComposition resolved, so any prop only present here (e.g. endCardImageSrc)
+      // must be passed to selectComposition or it silently vanishes at render time.
+      const composition = await selectComposition({
+        serveUrl: bundleLocation,
+        id: 'AdComposition',
+        inputProps: fmtProps,
+      });
+
       await renderMedia({
         composition: {
-          ...baseComposition,
+          ...composition,
           width,
           height,
           durationInFrames: totalFrames,
@@ -307,7 +339,7 @@ export async function assembleAd(
         serveUrl: bundleLocation,
         codec: 'h264',
         outputLocation: outputPath,
-        inputProps,
+        inputProps: fmtProps,
         onProgress: ({ progress }) => {
           const pct = Math.round(progress * 100);
           if (pct % 25 === 0) console.log(`[remotion] ${format}: ${pct}%`);
