@@ -54,6 +54,20 @@ POST /api/generate
   → Export             (save artifacts, finalize DB)
 ```
 
+## UGC Pipeline (Higgsfield / Seedance)
+
+Video clips are generated **manually via Higgsfield Seedance 2.0** (fal.ai blocks human faces, so the automated fal path can't make creator shots). Everything else is the stock backend: `prep-row.ts` runs ingestion → script (+validator) → ElevenLabs VO; you hand-make the end card + clips; `make-video.ts` runs Remotion assembly + a loudness master pass + export.
+
+**HARD RULES (see the playbook for the full method):**
+- **Headout is the default brand for ALL rows** — override the CSV's Non-Headout column; always `brand: 'headout'`.
+- **Creator dialogue writes currency in words** ("twenty-four euros", not "€24") so co-born audio speaks it right; subtitles show the symbol via `unspeakCurrency()`.
+- **No literal number-counting hand gestures** in creator clips.
+- **No fixed unblinking direct-to-lens stare while the camera is moving** (reads as AI — let gaze shift/blink).
+- **End-card GPT image is visual only — NO baked text** (Remotion overlays name, logo, stars, price, USP badges).
+- **`duration` (string) = `ceil(VO seconds)`** per scene; every `@ImageN` must be referenced in the prompt.
+
+**REQUIRED reading before ANY UGC work: `docs/UGC_PIPELINE_PLAYBOOK.md`**
+
 ## API Gotchas
 
 **Headout** (`api/v6/tour-groups/{id}/` + `api/v2/review/tour-group/id/{id}?limit=10`):
@@ -94,3 +108,4 @@ e.g. `HDO_META_Colosseum_A3_problem_UGC_EN_v01`
 ## Test IDs
 
 `7148` = Colosseum Rome (tracer bullet) · `23604` = Eiffel Tower Paris
+  - Editing engine is P0+P1 punchy-edit (hook <3s, kinetic center captions, SFX, 2s card, music/no-music dual output). Waterpark/swimwear creator scenes get NSFW-blocked — use creator-only ref + fully-clothed prompt. Full rules: docs/UGC_PIPELINE_PLAYBOOK.md.

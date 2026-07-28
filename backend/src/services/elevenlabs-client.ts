@@ -21,6 +21,27 @@ const COST_PER_1K_CHARS = 0.03;
 // Warn (but don't fail) if actual VO duration drifts more than this from target
 const DURATION_WARN_THRESHOLD_SEC = 3;
 
+// ElevenLabs reads bare currency symbols inconsistently (it dropped "€" entirely, speaking
+// "52" instead of "52 euros"). Expand symbols to spoken words in the TTS text ONLY — on-screen
+// end-card values and claim data keep the original symbol.
+function speakCurrency(text: string): string {
+  return text
+    .replace(/€\s?(\d[\d,]*(?:\.\d+)?)/g, '$1 euros')
+    .replace(/£\s?(\d[\d,]*(?:\.\d+)?)/g, '$1 pounds')
+    .replace(/\$\s?(\d[\d,]*(?:\.\d+)?)/g, '$1 dollars')
+    .replace(/\bAED\s?(\d[\d,]*(?:\.\d+)?)/g, '$1 dirhams');
+}
+
+// Inverse of speakCurrency(): convert spoken currency words back to symbols for
+// on-screen subtitle display (e.g. "52 euros" -> "€52").
+export function unspeakCurrency(text: string): string {
+  return text
+    .replace(/(\d[\d,]*(?:\.\d+)?)\s+euros/gi, '€$1')
+    .replace(/(\d[\d,]*(?:\.\d+)?)\s+pounds/gi, '£$1')
+    .replace(/(\d[\d,]*(?:\.\d+)?)\s+dollars/gi, '$$$1')
+    .replace(/(\d[\d,]*(?:\.\d+)?)\s+dirhams/gi, 'AED $1');
+}
+
 // ---------------------------------------------------------------------------
 // ElevenLabs client (lazy init)
 // ---------------------------------------------------------------------------
@@ -137,10 +158,10 @@ export async function generateVoSegment(
   const t = Date.now();
 
   try {
-    // Append SSML break for beat-boundary pause
-    const text = segment.pause_after_sec
-      ? `${segment.vo_text} <break time="${Math.round(segment.pause_after_sec * 1000)}ms"/>`
-      : segment.vo_text;
+    // Expand currency to spoken words. No SSML <break> is appended: convertWithTimestamps
+    // returns per-character timings that drive the Remotion subtitles, and keeping the text
+    // to spoken words only keeps those cues exact.
+    const spoken = speakCurrency(segment.vo_text);
 
     await fs.mkdir(path.dirname(localPath), { recursive: true });
 
@@ -148,8 +169,9 @@ export async function generateVoSegment(
       `[elevenlabs] Scene ${segment.scene_id} (${segment.beat}): generating VO — ${segment.vo_text.length} chars, target ${segment.target_duration_sec}s`,
     );
 
-    const audioStream = await getClient().textToSpeech.convert(VOICE_ID, {
-      text,
+    // audio + char-level alignment (for perfectly-synced subtitles)
+    const tts = await getClient().textToSpeech.convertWithTimestamps(VOICE_ID, {
+      text: spoken,
       modelId: MODEL_ID,
       voiceSettings: {
         stability: 0.35,
@@ -159,23 +181,25 @@ export async function generateVoSegment(
       },
     });
 
-    // Stream to disk
-    await new Promise<void>((resolve, reject) => {
-      const writeStream = createWriteStream(localPath);
-      writeStream.on('finish', resolve);
-      writeStream.on('error', reject);
+    await fs.writeFile(localPath, Buffer.from(tts.audioBase64, 'base64'));
 
-      (async () => {
-        try {
-          for await (const chunk of audioStream) {
-            writeStream.write(chunk);
-          }
-          writeStream.end();
-        } catch (err) {
-          writeStream.destroy(err as Error);
-        }
-      })();
-    });
+    // Persist char-level alignment beside the mp3 for the Remotion subtitle renderer.
+    if (tts.alignment) {
+      const alignPath = path.join(
+        DATA_RUNS_DIR,
+        adId,
+        `vo_${String(segment.scene_id).padStart(3, '0')}.align.json`,
+      );
+      await fs.writeFile(
+        alignPath,
+        JSON.stringify({
+          text: spoken,
+          characters: tts.alignment.characters,
+          startTimes: tts.alignment.characterStartTimesSeconds,
+          endTimes: tts.alignment.characterEndTimesSeconds,
+        }),
+      );
+    }
 
     // Sanity: non-zero bytes
     const stats = await fs.stat(localPath);

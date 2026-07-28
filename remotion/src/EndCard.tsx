@@ -1,8 +1,8 @@
 import React from 'react';
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame } from 'remotion';
 
-// Headout brand purple — matches the blimp logo
-const HEADOUT_PURPLE = '#7700FF';
+// Headout brand purple (reference end-card look)
+const GOLD = '#F5B301';
 
 export interface EndCardProps {
   priceDisplay: string;
@@ -13,185 +13,167 @@ export interface EndCardProps {
   cancellationText: string | null;
   experienceImageSrc?: string;
   experienceName?: string;
+  usps?: string[];
 }
 
+// Parse the numeric rating out of strings like "4.5★" / "4.5" → 4.5
+export function parseRating(ratingDisplay: string): number {
+  const m = ratingDisplay.match(/[\d.]+/);
+  const n = m ? parseFloat(m[0]) : NaN;
+  return isNaN(n) ? 5 : Math.max(0, Math.min(5, n));
+}
+
+// Gold star row with fractional fill (e.g. 4.5 → 4 full + 1 half).
+export const StarRating: React.FC<{ rating: number }> = ({ rating }) => {
+  const pct = (rating / 5) * 100;
+  const stars = '★★★★★';
+  return (
+    <div style={{ position: 'relative', display: 'inline-block', lineHeight: 1 }}>
+      <div style={{ color: 'rgba(255,255,255,0.28)', fontSize: 46, letterSpacing: 4 }}>
+        {stars}
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: `${pct}%`,
+          overflow: 'hidden',
+          whiteSpace: 'nowrap',
+          color: GOLD,
+          fontSize: 46,
+          letterSpacing: 4,
+        }}
+      >
+        {stars}
+      </div>
+    </div>
+  );
+};
+
 export const EndCard: React.FC<EndCardProps> = ({
-  priceDisplay,
   ratingDisplay,
-  reviewCountDisplay,
-  ctaText,
   brandLogo,
-  cancellationText,
   experienceImageSrc,
   experienceName,
 }) => {
   const frame = useCurrentFrame();
   const opacity = interpolate(frame, [0, 14], [0, 1], { extrapolateRight: 'clamp' });
-  const cardSlide = interpolate(frame, [0, 16], [40, 0], { extrapolateRight: 'clamp' });
+  const rise = interpolate(frame, [0, 18], [28, 0], { extrapolateRight: 'clamp' });
+
+  const rating = parseRating(ratingDisplay);
+  const ratingText = (Math.round(rating * 10) / 10).toString();
 
   return (
     <AbsoluteFill
       style={{
         opacity,
-        background: 'linear-gradient(180deg, #c4e8f4 0%, #8ecfe3 55%, #62bdd6 100%)',
+        background:
+          'linear-gradient(165deg, #6d28d9 0%, #5a1fbe 34%, #431499 68%, #2b0a70 100%)',
         fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
       }}
     >
-      {/* Headout logo lockup — blimp icon + wordmark */}
-      {brandLogo && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 72,
-            left: 0,
-            right: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 18,
-            zIndex: 10,
-          }}
-        >
-          <Img
-            src={staticFile('headout-logo.png')}
-            style={{ height: 56, width: 'auto' }}
-          />
-          <span
-            style={{
-              color: HEADOUT_PURPLE,
-              fontSize: 52,
-              fontWeight: 900,
-              letterSpacing: -1.5,
-              lineHeight: 1,
-            }}
-          >
-            headout
-          </span>
-        </div>
-      )}
-
-      {/* Experience photo card — overlaps slightly behind the bottom panel */}
-      <div
+      {/* soft top glow for depth */}
+      <AbsoluteFill
         style={{
-          position: 'absolute',
-          top: brandLogo ? 164 : 80,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          width: 880,
-          height: 980,
-          borderRadius: 28,
-          overflow: 'hidden',
-          boxShadow: '0 28px 80px rgba(0, 60, 90, 0.22)',
-          border: '4px solid rgba(255, 255, 255, 0.75)',
-          background: 'linear-gradient(135deg, #a4d4e8 0%, #6ab8d0 100%)',
-          zIndex: 1,
+          background:
+            'radial-gradient(90% 55% at 50% 12%, rgba(150,90,255,0.45) 0%, rgba(150,90,255,0) 60%)',
         }}
-      >
-        {experienceImageSrc && (
-          <Img
-            src={experienceImageSrc}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-        )}
-      </div>
+      />
 
-      {/* Bottom booking panel */}
       <div
         style={{
           position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: 780,
-          background: 'white',
-          borderRadius: '48px 48px 0 0',
-          boxShadow: '0 -12px 60px rgba(0, 40, 80, 0.14)',
-          zIndex: 2,
+          inset: 0,
+          padding: '96px 72px 110px',
           display: 'flex',
           flexDirection: 'column',
-          padding: '52px 56px 64px',
-          transform: `translateY(${cardSlide}px)`,
+          transform: `translateY(${rise}px)`,
         }}
       >
-        {/* Price */}
-        <div
-          style={{
-            color: '#0f172a',
-            fontSize: 68,
-            fontWeight: 900,
-            letterSpacing: -2,
-            lineHeight: 1.05,
-          }}
-        >
-          {priceDisplay}
-        </div>
+        {/* Logo lockup — blimp icon forced white + wordmark */}
+        {brandLogo && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <Img
+              src={staticFile('headout-logo.png')}
+              style={{ height: 62, width: 'auto', filter: 'brightness(0) invert(1)' }}
+            />
+            <span
+              style={{
+                color: 'white',
+                fontSize: 60,
+                fontWeight: 800,
+                letterSpacing: -1.5,
+                lineHeight: 1,
+              }}
+            >
+              headout
+            </span>
+          </div>
+        )}
 
-        {/* Experience name */}
+        {/* Title */}
         {experienceName && (
           <div
             style={{
-              color: '#64748b',
-              fontSize: 26,
-              fontWeight: 500,
-              marginTop: 10,
-              lineHeight: 1.3,
+              color: 'white',
+              fontSize: 96,
+              fontWeight: 800,
+              letterSpacing: -2,
+              lineHeight: 1.02,
+              marginTop: 96,
+              maxWidth: 920,
+              textShadow: '0 2px 24px rgba(0,0,0,0.18)',
             }}
           >
             {experienceName}
           </div>
         )}
 
-        {/* Rating row */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            marginTop: experienceName ? 16 : 20,
-          }}
-        >
-          <span style={{ color: '#F59E0B', fontSize: 30, fontWeight: 700 }}>
-            {ratingDisplay}
-          </span>
-          <span style={{ color: '#94a3b8', fontSize: 28, fontWeight: 400 }}>
-            · {reviewCountDisplay}
-          </span>
+        {/* Rating */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginTop: 34 }}>
+          <StarRating rating={rating} />
+          <span style={{ color: GOLD, fontSize: 46, fontWeight: 700 }}>{ratingText}</span>
         </div>
 
-        <div style={{ flex: 1 }} />
-
-        {/* CTA button — Headout purple */}
-        <div
-          style={{
-            background: HEADOUT_PURPLE,
-            color: 'white',
-            borderRadius: 20,
-            height: 92,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 34,
-            fontWeight: 800,
-            letterSpacing: -0.5,
-          }}
-        >
-          {ctaText}
-        </div>
-
-        {/* Free cancellation */}
-        {cancellationText && (
+        {/* Framed hero photo — notched rounded frame */}
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', marginTop: 56 }}>
           <div
             style={{
-              color: '#64748b',
-              fontSize: 22,
-              fontWeight: 400,
-              textAlign: 'center',
-              marginTop: 20,
+              width: '100%',
+              aspectRatio: '1 / 1.02',
+              clipPath:
+                'polygon(0% 11%, 6% 5%, 43% 5%, 50% 0%, 57% 5%, 94% 5%, 100% 11%, 100% 93%, 94% 100%, 6% 100%, 0% 93%)',
+              background: 'rgba(255,255,255,0.10)',
+              filter: 'drop-shadow(0 24px 60px rgba(0,0,0,0.35))',
             }}
           >
-            ✓ {cancellationText}
+            {experienceImageSrc && (
+              <Img
+                src={experienceImageSrc}
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            )}
           </div>
-        )}
+        </div>
+
+        {/* Book now button */}
+        <div
+          style={{
+            marginTop: 48,
+            alignSelf: 'flex-start',
+            background: 'white',
+            color: '#1b1b1f',
+            borderRadius: 60,
+            padding: '30px 64px',
+            fontSize: 44,
+            fontWeight: 800,
+            letterSpacing: -0.5,
+            boxShadow: '0 16px 40px rgba(0,0,0,0.22)',
+          }}
+        >
+          Book now
+        </div>
       </div>
     </AbsoluteFill>
   );

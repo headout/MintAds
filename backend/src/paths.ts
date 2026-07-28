@@ -6,3 +6,9 @@ import path from 'path';
 export const DATA_RUNS_DIR = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR, 'runs')
   : path.resolve(__dirname, '../../data/runs');
+
+// Repo-relative campaign output directory (independent of DATA_RUNS_DIR, which
+// may point at a mounted volume in prod). Finished ads are collected here under
+// "UGC Campaign/<City>/<name>.mp4".
+export const REPO_ROOT = path.resolve(__dirname, '../..');
+export const UGC_CAMPAIGN_DIR = path.join(REPO_ROOT, 'UGC Campaign');

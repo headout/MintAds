@@ -88,6 +88,7 @@ export interface VoSegment {
 
 export interface ScriptJson {
   ad_id: string;
+  hook_text_overlay?: string; // optional 3–6 word sound-off "hook card" shown on frame 1 (a twist on, not a verbatim copy of, the hook VO)
   metadata: {
     experience_id: string;
     persona: string;
@@ -115,6 +116,7 @@ export interface ScriptJson {
     cta_text: string;
     brand_logo: boolean;
     cancellation_text: string;
+    usps?: string[];
   };
   claim_sources: Record<string, string>;
 }

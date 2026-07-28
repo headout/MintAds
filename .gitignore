@@ -15,6 +15,7 @@ build/
 
 # Data / media (large files — do not commit)
 data/runs/
+/UGC Campaign/
 
 # Remotion bundle cache
 .remotion/
