@@ -150,27 +150,7 @@ async function failStageLog(logId: number, durationMs: number, error: string): P
 // ---------------------------------------------------------------------------
 
 interface AlignFile { text?: string; characters: string[]; startTimes: number[]; endTimes: number[] }
-interface SubCue { text: string; startSec: number; endSec: number; highlight?: string }
-
-// Pick the single payoff token in a chunk to color-accent: a currency amount
-// (€/£/$/AED + digits), a bare number (27,000 / 4.7), or an ALL-CAPS/superlative
-// word. Returns the earliest-positioned match across categories; else undefined.
-const SUPERLATIVE_RE = /\b(?:best|worst|most|least|top|only|first|last|largest|smallest|biggest|fastest|slowest|highest|lowest|greatest|oldest|newest|cheapest|closest)\b/i;
-function pickHighlight(text: string): string | undefined {
-  const patterns: RegExp[] = [
-    /(?:€|£|\$|AED)\s?\d[\d.,]*/i, // currency amount
-    /\b\d[\d.,]*\b/,               // bare number (e.g. 27,000 / 4.7)
-    /\b[A-Z]{2,}\b/,               // ALL-CAPS word
-    SUPERLATIVE_RE,                // superlative word
-  ];
-  let bestIdx = Infinity;
-  let bestTok: string | undefined;
-  for (const re of patterns) {
-    const m = re.exec(text);
-    if (m && m.index < bestIdx) { bestIdx = m.index; bestTok = m[0].trim(); }
-  }
-  return bestTok;
-}
+interface SubCue { text: string; startSec: number; endSec: number }
 
 function wordsFromAlign(a: AlignFile): Array<{ word: string; start: number; end: number }> {
   const words: Array<{ word: string; start: number; end: number }> = [];
@@ -193,8 +173,7 @@ function wordsFromAlign(a: AlignFile): Array<{ word: string; start: number; end:
   return words;
 }
 
-// Group words into short kinetic caption chunks: 3 words (hard max 4), or break on
-// sentence/clause punctuation. Each cue carries an optional highlight payoff token.
+// Group words into short caption phrases (~26 chars max, or break on sentence punctuation).
 function groupWords(words: Array<{ word: string; start: number; end: number }>, offsetSec: number, maxEndSec: number): SubCue[] {
   const cues: SubCue[] = [];
   let buf: string[] = [];
@@ -206,8 +185,7 @@ function groupWords(words: Array<{ word: string; start: number; end: number }>, 
       // Clamp cue end to the scene's own end on the global timeline; drop cues that vanish.
       const endSec = Math.min(end + offsetSec, maxEndSec);
       if (endSec > startSec) {
-        const text = unspeakCurrency(buf.join(' '));
-        cues.push({ text, startSec, endSec, highlight: pickHighlight(text) });
+        cues.push({ text: unspeakCurrency(buf.join(' ')), startSec, endSec });
       }
       buf = []; start = null;
     }
@@ -216,8 +194,7 @@ function groupWords(words: Array<{ word: string; start: number; end: number }>, 
     if (!buf.length) start = w.start;
     buf.push(w.word);
     end = w.end;
-    // Short chunks: flush at 3 words (hard max 4) or on trailing punctuation.
-    if (buf.length >= 3 || /[.?!—,:;]$/.test(w.word)) flush();
+    if (buf.join(' ').length >= 26 || /[.?!—,:;]$/.test(w.word)) flush();
   }
   flush();
   return cues;
@@ -251,19 +228,12 @@ export async function assembleAd(
     // Sort clips by scene_id — order drives cumulative frame offset calculation
     const sortedClips = [...clips].sort((a, b) => a.scene_id - b.scene_id);
 
-    // On-screen duration of a clip = what AdComposition actually shows. The hook is
-    // trimmed to <3s (matches AdComposition's HOOK_MAX); everything else plays full length.
-    // Keep this in lockstep with remotion/src/AdComposition.tsx (hook = min(clip, 2.6s), end card = 2s).
-    const HOOK_MAX_SEC = 2.6;
-    const onScreenSec = (c: VideoClipResult) =>
-      c.beat === 'hook' ? Math.min(c.duration_sec, HOOK_MAX_SEC) : c.duration_sec;
-
-    // Build sceneId → cumulative startSec map for subtitle/overlay timing (on the on-screen timeline)
+    // Build sceneId → cumulative startSec map for text overlay timing
     let accSec = 0;
     const sceneStartSec = new Map<number, number>();
     for (const clip of sortedClips) {
       sceneStartSec.set(clip.scene_id, accSec);
-      accSec += onScreenSec(clip);
+      accSec += clip.duration_sec;
     }
 
     // Build subtitle cues from per-scene char alignment, offset onto the global timeline.
@@ -274,17 +244,17 @@ export async function assembleAd(
       try {
         const a = JSON.parse(readFileSync(alignPath, 'utf-8')) as AlignFile;
         const sceneStart = sceneStartSec.get(clip.scene_id) ?? 0;
-        subtitles.push(...groupWords(wordsFromAlign(a), sceneStart, sceneStart + onScreenSec(clip)));
+        subtitles.push(...groupWords(wordsFromAlign(a), sceneStart, sceneStart + clip.duration_sec));
       } catch { /* skip malformed alignment */ }
     }
 
     // Total frames: sum per-clip rounded frames to match the composition's own accumulation.
     // Rounding once over the total sum diverges from the composition by up to N frames.
     const contentFrames = sortedClips.reduce(
-      (sum, c) => sum + Math.round(onScreenSec(c) * fps),
+      (sum, c) => sum + Math.round(c.duration_sec * fps),
       0,
     );
-    const endCardFrames = Math.round(2 * fps); // end card trimmed 4s → 2s (matches AdComposition)
+    const endCardFrames = Math.round(4 * fps);
     const totalFrames = contentFrames + endCardFrames;
     const totalDurationSec = totalFrames / fps;
 
@@ -389,7 +359,6 @@ export async function assembleAd(
       endCardImageSrc,
       endCardPanelColor,
       subtitles,
-      hookTextOverlay: script.hook_text_overlay ?? null,
       fps,
     };
 
@@ -410,60 +379,47 @@ export async function assembleAd(
 
     const outputFiles: OutputFile[] = [];
 
-    // Dual render: every format is rendered TWICE — once with the music bed
-    // (suffix '') and once without (suffix '_nomusic', SFX + VO only). Only
-    // inputProps.musicEnabled and the output filename differ between passes.
-    const musicVariants = [
-      { music: true, suffix: '' },
-      { music: false, suffix: '_nomusic' },
-    ];
-
     for (const format of formats) {
       const { width, height } = ASPECT_CONFIGS[format];
+      const filename = `${format.replace(':', 'x')}.mp4`;
+      const outputPath = path.join(outputDir, filename);
 
-      for (const variant of musicVariants) {
-        const filename = `${format.replace(':', 'x')}${variant.suffix}.mp4`;
-        const outputPath = path.join(outputDir, filename);
-        const variantProps = { ...inputProps, musicEnabled: variant.music };
-        const label = `${format}${variant.suffix}`;
+      console.log(`[remotion] Rendering ${format} (${width}×${height})…`);
+      const tFmt = Date.now();
 
-        console.log(`[remotion] Rendering ${label} (${width}×${height})…`);
-        const tFmt = Date.now();
+      await renderMedia({
+        composition: {
+          ...baseComposition,
+          width,
+          height,
+          durationInFrames: totalFrames,
+          fps,
+        },
+        serveUrl: bundleLocation,
+        codec: 'h264',
+        outputLocation: outputPath,
+        inputProps,
+        onProgress: ({ progress }) => {
+          const pct = Math.round(progress * 100);
+          if (pct % 25 === 0) console.log(`[remotion] ${format}: ${pct}%`);
+        },
+      });
 
-        await renderMedia({
-          composition: {
-            ...baseComposition,
-            width,
-            height,
-            durationInFrames: totalFrames,
-            fps,
-          },
-          serveUrl: bundleLocation,
-          codec: 'h264',
-          outputLocation: outputPath,
-          inputProps: variantProps,
-          onProgress: ({ progress }) => {
-            const pct = Math.round(progress * 100);
-            if (pct % 25 === 0) console.log(`[remotion] ${label}: ${pct}%`);
-          },
-        });
-
-        const stats = await fs.stat(outputPath);
-        if (stats.size === 0) {
-          throw new Error(`Rendered ${label} output is 0 bytes — assembly failed`);
-        }
-
-        const elapsed = ((Date.now() - tFmt) / 1000).toFixed(1);
-        const mb = (stats.size / 1024 / 1024).toFixed(1);
-        console.log(`[remotion] ${label} done in ${elapsed}s — ${mb} MB → ${filename}`);
-
-        outputFiles.push({
-          format,
-          file_path: outputPath,
-          file_size: stats.size,
-          duration_sec: totalDurationSec,
-        });
+      const stats = await fs.stat(outputPath);
+      if (stats.size === 0) {
+        throw new Error(`Rendered ${format} output is 0 bytes — assembly failed`);
       }
+
+      const elapsed = ((Date.now() - tFmt) / 1000).toFixed(1);
+      const mb = (stats.size / 1024 / 1024).toFixed(1);
+      console.log(`[remotion] ${format} done in ${elapsed}s — ${mb} MB → ${filename}`);
+
+      outputFiles.push({
+        format,
+        file_path: outputPath,
+        file_size: stats.size,
+        duration_sec: totalDurationSec,
+      });
     }
 
     await closeStageLog(logId, Date.now() - t, {

@@ -37,7 +37,7 @@ export function generateAdId(facts: FactsJson, userInput: UserInput): string {
 function buildSystemPrompt(): string {
   return `You are a UGC ad scriptwriter for Headout, a travel experiences marketplace.
 
-TASK: Generate an 18–30 second UGC-style video ad script from the catalog data provided.
+TASK: Generate a 30–40 second UGC-style video ad script from the catalog data provided.
 Output: ONE raw JSON object. No markdown fences. No preamble. No trailing text. Just the JSON.
 
 TONE: First-person creator voice. Casual, authentic, energetic — like a real traveller on their phone talking to camera. NOT corporate narration. NOT polished brand voice. Mimic how top travel creators on TikTok/Reels structure their content.
@@ -49,11 +49,7 @@ You decide the number of content scenes (4 or 5) based on what the experience ne
 Every ad ends with exactly one "cta" scene (end card — Remotion-rendered, NOT a fal.ai call).
 
 Beat types and their constraints:
-  "hook"    (≤3s)   — Scroll-stopping opener. EXACTLY ONE. Always scene_id 1. Designed to sit ~2–2.5s ON SCREEN — instant, no build-up.
-                      Hook VO line ≤ 9 words, front-loaded so the very first word lands immediately. NO brand name in the first 3s.
-                      Use curiosity or bandwagon framing. For social-proof (A5) angles keep the number but front-load it
-                      (e.g. "27,000 families can't be wrong 👀"). Keep the hook scene duration_sec short (~2–3s) and its
-                      vo_segment target_duration_sec ~2s (the two must stay equal).
+  "hook"    (4–6s)  — Scroll-stopping opener. EXACTLY ONE. Always scene_id 1. Land its core message in the first ~1.5s — no slow build-up.
   "body"    (6–10s) — Experience walkthrough. 2–3 body scenes per ad.
   "payoff"  (4–6s)  — Emotional peak or transformation. EXACTLY ONE. Last scene before cta.
   "cta"     (4s)    — End card. ALWAYS the final scene. photo_reference_indices MUST be []. NO vo_segment.
@@ -63,9 +59,9 @@ Valid ad structures:
   5 content scenes → hook + body + body + body + payoff + cta  (6 scenes total)
 
 Duration rules:
-  • Each scene (excluding cta): 4–10 seconds (the hook is the exception — it may be as short as ~2s, see the hook beat rule)
-  • Sum of all scene durations INCLUDING cta: 18–30 seconds
-  • Sum of non-cta scene durations: 15–27 seconds
+  • Each scene (excluding cta): 4–10 seconds
+  • Sum of all scene durations INCLUDING cta: 30–40 seconds
+  • Sum of non-cta scene durations: 26–36 seconds
 
 ═══════════════════════════════════════════
 SHOT TYPES — assign one per scene
@@ -86,7 +82,7 @@ Visual direction for each shot_type — include the grade note for your scene's 
 
   Hook scenes (beat: hook):
     Append to visual_direction: "Harsh midday sun softened — no hard shadows on faces. Slight atmospheric haze in background. Sky slightly overexposed for a summer travel feel. Ground: warm concrete tones, not grey."
-    PACING: open with immediate energy — motion or the payoff visible from the very first frame. The hook must read in ~2–2.5s on screen: front-load the message, first word instant, no sluggish or static opener.
+    PACING: open with immediate energy — motion or the payoff visible from the first frame so the message lands within ~1.5s. No sluggish, static opener.
 
   Body scenes (beat: body):
     Append to visual_direction: "Interior or exterior lighting: warm tungsten mixed with natural window light, shadows lifted never crushed. Mood: alive and excited, not dark. Slow moving handheld — gentle drift, not a shake. Camera moves at a walking pace or slower — no fast pans, no rapid reframes."
@@ -320,8 +316,7 @@ CLAIM TRACING (mandatory)
 
 VO SEGMENTS:
 - Write vo_segments for beats hook, body, payoff ONLY — NOT cta
-- Sum of vo_segment target_duration_sec: 15–27s (covers all non-cta scenes)
-- Hook vo_segment target_duration_sec should be short (~2s) — a ≤9-word front-loaded line, no brand name.
+- Sum of vo_segment target_duration_sec: 26–36s (covers all non-cta scenes)
 - Each vo_segment.target_duration_sec MUST equal the matching scene's duration_sec exactly.
   Example: scene 1 has duration_sec: 6 → vo_segment for scene_id 1 must have target_duration_sec: 6.
 - CHARACTER BUDGET — ElevenLabs speaks at ~13 chars/sec at natural UGC pace. Write vo_text to fit:
@@ -385,20 +380,6 @@ Rules (consistent with the claim-accuracy rules above):
   • An empty array [] is allowed and correct when no qualitative selling point is verifiable from the facts.
   • Keep each USP to 1–3 words, in the clipped style of the examples above.
 
-CTA & URGENCY — end_card.cta_text
-  • cta_text MUST carry an urgency device — a reason to book NOW, not later.
-    Examples: "Book before school holidays", "Weekends sell out fast", "Grab your slot before summer ends".
-  • The PRICE is the emphasis token on the end card — the copy should let the eye land on it. Keep cta_text tight.
-  • An optional soft mid-roll CTA line inside a body or payoff vo_segment is fine, but do NOT add a new scene for it.
-
-═══════════════════════════════════════════
-HOOK TEXT OVERLAY — hook_text_overlay (top-level, OPTIONAL)
-═══════════════════════════════════════════
-Add a top-level "hook_text_overlay": a 3–6 word BIG on-screen "hook card" shown on frame 1 for sound-off viewing.
-It is a twist on — NOT a verbatim copy of — the spoken hook VO line. Punchy, instantly legible.
-For social-proof (A5) angles, front-load the number (e.g. "27,000 families can't be wrong").
-This field is OPTIONAL — omit it entirely if no strong sound-off card fits — but it is strongly preferred.
-
 ═══════════════════════════════════════════
 OUTPUT SCHEMA — output this exact structure
 ═══════════════════════════════════════════
@@ -426,7 +407,7 @@ OUTPUT SCHEMA — output this exact structure
         "beat": "hook",
         "shot_type": "ugc_creator",
         "lip_sync": true,
-        "duration_sec": 2,
+        "duration_sec": 5,
         "visual_direction": "Detailed scene direction for fal.ai I2V. Describe subject, action, camera movement, framing. UGC handheld style.",
         "text_overlay": { "style": "keyword", "text": "setup words or empty string", "keyword": "1–4 word payoff", "keywordColor": "#FFD700", "position": "center" },
         "photo_reference_indices": [0]
@@ -442,7 +423,7 @@ OUTPUT SCHEMA — output this exact structure
         "photo_reference_indices": [1, 2]
       }
     ],
-    "total_duration_sec": 24
+    "total_duration_sec": 35
   },
   "audio_script": {
     "vo_segments": [
@@ -450,16 +431,15 @@ OUTPUT SCHEMA — output this exact structure
         "scene_id": 1,
         "beat": "hook",
         "vo_text": "Actual spoken VO text",
-        "target_duration_sec": 2,
+        "target_duration_sec": 5,
         "pacing": "fast, punchy",
         "pause_after_sec": 0.3
       }
     ],
     "tone": "energetic, conversational, UGC creator voice",
     "delivery_style": "UGC creator — conversational, not radio-announcer. Slight breathiness. Natural mid-sentence pauses.",
-    "total_duration_target_sec": 22
+    "total_duration_target_sec": 31
   },
-  "hook_text_overlay": "3–6 word sound-off hook card (a twist on the spoken hook; front-load the number for social-proof angles)",
   "end_card": {
     "price_display": "string",
     "rating_display": "string",
@@ -689,12 +669,12 @@ function validateStructural(script: ScriptJson, facts: FactsJson): string[] {
 
   // Duration checks
   const totalVideo = scenes.reduce((s, sc) => s + (sc.duration_sec ?? 0), 0);
-  if (totalVideo < 18 || totalVideo > 30)
-    v.push(`Total video duration ${totalVideo}s is outside the 18–30s range`);
+  if (totalVideo < 30 || totalVideo > 40)
+    v.push(`Total video duration ${totalVideo}s is outside the 30–40s range`);
 
   const totalContent = nonCtaScenes.reduce((s, sc) => s + (sc.duration_sec ?? 0), 0);
-  if (totalContent < 15 || totalContent > 27)
-    v.push(`Non-cta scene total ${totalContent}s is outside the 15–27s range`);
+  if (totalContent < 26 || totalContent > 36)
+    v.push(`Non-cta scene total ${totalContent}s is outside the 26–36s range`);
 
   // VO segments
   const segs = script.audio_script?.vo_segments;
@@ -721,8 +701,8 @@ function validateStructural(script: ScriptJson, facts: FactsJson): string[] {
     }
 
     const totalVo = segs.reduce((s, seg) => s + (seg.target_duration_sec ?? 0), 0);
-    if (totalVo < 15 || totalVo > 27)
-      v.push(`Total VO duration ${totalVo}s is outside the 15–27s range`);
+    if (totalVo < 26 || totalVo > 36)
+      v.push(`Total VO duration ${totalVo}s is outside the 26–36s range`);
 
     // Per-segment hard caps — fal.ai rejects clips > 15s; keep VO tight
     const MAX_SEGMENT_SEC = 10;

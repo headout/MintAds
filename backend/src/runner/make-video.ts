@@ -125,50 +125,21 @@ async function main() {
   await exportAndFinalize(assembly, script, facts, claimReport, runId, adId);
   await db.query(`UPDATE runs SET status='completed', current_stage=NULL WHERE id=$1`, [runId]);
 
-  // Dual render: assembleAd now emits TWO 9x16 mp4s — music (output/9x16.mp4)
-  // and no-music (output/9x16_nomusic.mp4). Locate both defensively: prefer the
-  // paths returned in assembly.files, else glob output/9x16*.mp4.
-  const outputDir = path.join(DATA_RUNS_DIR, adId, 'output');
-  const isNoMusic = (f: string) => /9x16_nomusic\.mp4$/i.test(f);
-  const is9x16 = (f: string) => /9x16(_nomusic)?\.mp4$/i.test(path.basename(f));
+  // Master audio normalization on the assembled 9x16 output, in place.
+  const masterFile = path.join(DATA_RUNS_DIR, adId, 'output', '9x16.mp4');
+  normalizeLoudness(masterFile);
 
-  const filesFromAssembly = assembly.files
-    .map(f => f.file_path)
-    .filter(f => is9x16(f));
-  let candidateFiles = filesFromAssembly.length
-    ? Array.from(new Set(filesFromAssembly))
-    : (fs.existsSync(outputDir)
-        ? fs.readdirSync(outputDir).filter(is9x16).map(f => path.join(outputDir, f))
-        : []);
-
-  const musicFile = candidateFiles.find(f => !isNoMusic(f));
-  const noMusicFile = candidateFiles.find(isNoMusic);
-
-  if (!musicFile) throw new Error(`No music 9x16 mp4 found in ${outputDir}`);
-  if (!noMusicFile) console.warn('[runner] no-music 9x16 mp4 missing — processing music file only');
-
-  // Master audio normalization on each assembled output, in place.
-  normalizeLoudness(musicFile);
-  if (noMusicFile) normalizeLoudness(noMusicFile);
-
-  // Collect the finished ads into the repo-relative "UGC Campaign/<City>/".
-  // The raw data/runs/<adId>/output/9x16*.mp4 stay in place as the source.
-  // <niceName> is the base (no extension); we append _music / _nomusic suffixes.
+  // Collect the finished ad into the repo-relative "UGC Campaign/<City>/<name>.mp4".
+  // The raw data/runs/<adId>/output/9x16.mp4 stays in place as the source.
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   const city = facts.city || 'Unknown';
   const expName = facts.short_title || facts.title;
-  const niceName = `${slug(expName)}_${facts.experience_id}_${userInput.angle}_${userInput.hook}_${userInput.persona}`;
+  const niceName = `${slug(expName)}_${facts.experience_id}_${userInput.angle}_${userInput.hook}_${userInput.persona}.mp4`;
   const cityDir = path.join(UGC_CAMPAIGN_DIR, slug(city));
   try {
     fs.mkdirSync(cityDir, { recursive: true });
-    const musicDest = path.join(cityDir, `${niceName}_music.mp4`);
-    fs.copyFileSync(musicFile, musicDest);
-    console.log(`[runner] campaign copy → ${musicDest}`);
-    if (noMusicFile) {
-      const noMusicDest = path.join(cityDir, `${niceName}_nomusic.mp4`);
-      fs.copyFileSync(noMusicFile, noMusicDest);
-      console.log(`[runner] campaign copy → ${noMusicDest}`);
-    }
+    fs.copyFileSync(masterFile, path.join(cityDir, niceName));
+    console.log(`[runner] campaign copy → ${path.join(cityDir, niceName)}`);
   } catch (e) {
     console.warn('[runner] campaign-copy failed:', (e as Error).message);
   }

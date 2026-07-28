@@ -108,4 +108,3 @@ e.g. `HDO_META_Colosseum_A3_problem_UGC_EN_v01`
 ## Test IDs
 
 `7148` = Colosseum Rome (tracer bullet) · `23604` = Eiffel Tower Paris
-  - Editing engine is P0+P1 punchy-edit (hook <3s, kinetic center captions, SFX, 2s card, music/no-music dual output). Waterpark/swimwear creator scenes get NSFW-blocked — use creator-only ref + fully-clothed prompt. Full rules: docs/UGC_PIPELINE_PLAYBOOK.md.
