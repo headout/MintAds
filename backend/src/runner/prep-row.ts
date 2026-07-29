@@ -24,7 +24,7 @@ function adIdFor(u: UserInput): string {
 
 // Dubai row 1 of the sheet — Aquaventure Waterpark (ID 1870), ALT version (alt angle/hook/secondary persona).
 // Brand forced to Headout (new default). 669 reviews (<1000) → no numeric social proof.
-const userInput: UserInput = {
+const defaultInput: UserInput = {
   experience_id: '1870',
   persona: 'families',
   journey_type: 'pre_trip',
@@ -33,6 +33,28 @@ const userInput: UserInput = {
   hook: 'outcome',
   video_format: '9:16',
 };
+
+// Optional CLI overrides so a batch of rows can be prepped in parallel without
+// re-editing this file each time. Brand stays forced to 'headout' (hard rule).
+//   ts-node prep-row.ts --exp 1866 --persona first_timers --journey in_trip --angle A3 --hook problem
+function inputFromArgv(): UserInput {
+  const argv = process.argv.slice(2);
+  const flag = (name: string): string | undefined => {
+    const i = argv.indexOf(`--${name}`);
+    return i >= 0 ? argv[i + 1] : undefined;
+  };
+  return {
+    ...defaultInput,
+    experience_id: flag('exp') ?? defaultInput.experience_id,
+    persona: flag('persona') ?? defaultInput.persona,
+    journey_type: (flag('journey') ?? defaultInput.journey_type) as UserInput['journey_type'],
+    angle: flag('angle') ?? defaultInput.angle,
+    hook: flag('hook') ?? defaultInput.hook,
+    brand: 'headout',
+  };
+}
+
+const userInput: UserInput = inputFromArgv();
 
 async function main() {
   const adId = adIdFor(userInput);

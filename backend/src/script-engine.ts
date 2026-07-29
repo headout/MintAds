@@ -519,13 +519,41 @@ function parseScriptJson(text: string): ScriptJson {
     .replace(/^```(?:json)?\s*/m, '')
     .replace(/\s*```\s*$/m, '')
     .trim();
+  let script: ScriptJson;
   try {
-    return JSON.parse(cleaned) as ScriptJson;
+    script = JSON.parse(cleaned) as ScriptJson;
   } catch (err) {
     throw new Error(
       `Failed to parse script JSON: ${(err as Error).message}\nRaw response (first 300 chars): ${text.slice(0, 300)}`,
     );
   }
+  normalizeMusicVolume(script);
+  return script;
+}
+
+// Claude reliably writes 5 content scenes but sometimes copies the 4-value
+// background_music_volume example, failing the length check and burning a retry.
+// This is a per-scene mixing level, not a factual claim, so repair it
+// deterministically instead: pad with the last value, keeping the final scene
+// louder so music still "breathes" on the payoff. Truncate if it's too long.
+function normalizeMusicVolume(script: ScriptJson): void {
+  const gs = script?.video_script?.global_style;
+  const scenes = script?.video_script?.scenes;
+  if (!gs || !Array.isArray(scenes)) return;
+  const expected = scenes.filter((s) => s?.beat !== 'cta').length;
+  if (expected < 1) return;
+  const vols = gs.background_music_volume;
+  if (!Array.isArray(vols) || vols.length === expected) return;
+
+  const fixed = vols.slice(0, expected);
+  const fill = typeof vols[vols.length - 2] === 'number' ? (vols[vols.length - 2] as number) : 0.2;
+  const tail = typeof vols[vols.length - 1] === 'number' ? (vols[vols.length - 1] as number) : 0.4;
+  while (fixed.length < expected) fixed.splice(fixed.length - 1, 0, fill);
+  if (fixed.length === expected) fixed[expected - 1] = tail;
+  gs.background_music_volume = fixed;
+  console.log(
+    `[script] normalized background_music_volume ${vols.length} → ${expected} values (one per non-cta scene)`,
+  );
 }
 
 // ---------------------------------------------------------------------------

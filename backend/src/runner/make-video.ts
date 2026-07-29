@@ -56,6 +56,15 @@ function normalizeLoudness(file: string): void {
 
 async function main() {
   const adId = process.argv[2] || 'HDO_META_10209_A5_social_proof_UGC_EN_v5771';
+
+  // `--no-music` re-assembles the same clips/VO/end card with the background-music
+  // track dropped. Everything is written to a *_nomusic.mp4 name so the music master
+  // and its campaign copy stay untouched. Reuses NO_MUSIC so remotion-client sees it too.
+  const noMusic = process.argv.includes('--no-music') || process.env.NO_MUSIC === '1';
+  if (noMusic) process.env.NO_MUSIC = '1';
+  const suffix = noMusic ? '_nomusic' : '';
+  if (noMusic) console.log('[runner] NO MUSIC mode — bg music track disabled');
+
   const runDir = path.join(DATA_RUNS_DIR, adId);
   console.log(`[runner] DATA_RUNS_DIR = ${DATA_RUNS_DIR}`);
   console.log(`[runner] run dir       = ${runDir}`);
@@ -126,7 +135,7 @@ async function main() {
   await db.query(`UPDATE runs SET status='completed', current_stage=NULL WHERE id=$1`, [runId]);
 
   // Master audio normalization on the assembled 9x16 output, in place.
-  const masterFile = path.join(DATA_RUNS_DIR, adId, 'output', '9x16.mp4');
+  const masterFile = path.join(DATA_RUNS_DIR, adId, 'output', `9x16${suffix}.mp4`);
   normalizeLoudness(masterFile);
 
   // Collect the finished ad into the repo-relative "UGC Campaign/<City>/<name>.mp4".
@@ -134,7 +143,7 @@ async function main() {
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   const city = facts.city || 'Unknown';
   const expName = facts.short_title || facts.title;
-  const niceName = `${slug(expName)}_${facts.experience_id}_${userInput.angle}_${userInput.hook}_${userInput.persona}.mp4`;
+  const niceName = `${slug(expName)}_${facts.experience_id}_${userInput.angle}_${userInput.hook}_${userInput.persona}${suffix}.mp4`;
   const cityDir = path.join(UGC_CAMPAIGN_DIR, slug(city));
   try {
     fs.mkdirSync(cityDir, { recursive: true });

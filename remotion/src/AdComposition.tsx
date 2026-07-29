@@ -126,12 +126,17 @@ export const AdComposition: React.FC<AdProps> = ({
                   {endCard.experienceName}
                 </div>
               )}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 26 }}>
-                <StarRating rating={parseRating(endCard.ratingDisplay)} />
-                <span style={{ color: '#F5B301', fontSize: 44, fontWeight: 700 }}>
-                  {(Math.round(parseRating(endCard.ratingDisplay) * 10) / 10).toString()}
-                </span>
-              </div>
+              {/* Rating — only when the script actually supplies one. parseRating() falls back
+                  to 5 on an empty string, so an unguarded row renders a fabricated 5★ for rows
+                  whose review base is too thin to claim a rating at all. */}
+              {endCard.ratingDisplay && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 26 }}>
+                  <StarRating rating={parseRating(endCard.ratingDisplay)} />
+                  <span style={{ color: '#F5B301', fontSize: 44, fontWeight: 700 }}>
+                    {(Math.round(parseRating(endCard.ratingDisplay) * 10) / 10).toString()}
+                  </span>
+                </div>
+              )}
               {/* Price — prominent, from script when available. */}
               {endCard.priceDisplay && (
                 <div style={{ color: 'white', fontSize: 46, fontWeight: 600, marginTop: 28, fontFamily: 'Inter, system-ui, sans-serif', textShadow: '0 2px 16px rgba(0,0,0,0.22)' }}>

@@ -84,6 +84,14 @@ cd backend && npx ts-node src/runner/make-video.ts <ad_id>
 
 This bundles Remotion, assembles the master 9:16, runs the loudness master pass, exports, and finalizes the DB row.
 
+**Music-free cut.** Add `--no-music` to produce a version with the background-music bed dropped:
+
+```bash
+cd backend && npx ts-node src/runner/make-video.ts <ad_id> --no-music
+```
+
+Everything else (clips, VO, subtitles, end card, loudness pass) is identical — only the music `<Audio>` track is omitted. Output is written to `output/9x16_nomusic.mp4` and copied to `UGC Campaign/<City>/<…>_nomusic.mp4`, so the music master and its campaign copy are never overwritten and both cuts can be compared side by side. This re-uses the clips already on disk, so it costs no Seedance credits. (`NO_MUSIC=1` as an env var does the same thing.)
+
 ### 7. Log the result
 
 Append one row to `docs/UGC_eval_log.csv` (same columns as the existing rows): `ad_id, city, experience, experience_id, category, angle, angle_name, persona_primary, persona_secondary, journey, hook, brand, video_format, sub_format, feedback_notes, status`. Record what worked and what needs a re-gen so the next iteration is not guesswork.

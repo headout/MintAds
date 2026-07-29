@@ -344,7 +344,12 @@ export async function assembleAd(
           };
         }),
       textOverlays,
-      bgMusicTheme: script.video_script.global_style.bg_music_theme ?? undefined,
+      // NO_MUSIC=1 renders a music-free cut: the composition only mounts the bg-music
+      // <Audio> when bgMusicTheme is set, so dropping it here is enough. Output goes to a
+      // *_nomusic.mp4 filename below so the music master is never overwritten.
+      bgMusicTheme: process.env.NO_MUSIC === '1'
+        ? undefined
+        : (script.video_script.global_style.bg_music_theme ?? undefined),
       endCard: {
         priceDisplay: script.end_card.price_display,
         ratingDisplay: script.end_card.rating_display,
@@ -381,7 +386,7 @@ export async function assembleAd(
 
     for (const format of formats) {
       const { width, height } = ASPECT_CONFIGS[format];
-      const filename = `${format.replace(':', 'x')}.mp4`;
+      const filename = `${format.replace(':', 'x')}${process.env.NO_MUSIC === '1' ? '_nomusic' : ''}.mp4`;
       const outputPath = path.join(outputDir, filename);
 
       console.log(`[remotion] Rendering ${format} (${width}×${height})…`);
