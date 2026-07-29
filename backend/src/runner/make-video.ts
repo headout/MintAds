@@ -65,6 +65,13 @@ async function main() {
   const suffix = noMusic ? '_nomusic' : '';
   if (noMusic) console.log('[runner] NO MUSIC mode — bg music track disabled');
 
+  // `--campaign-label "<name>"` overrides the campaign sub-folder, which otherwise comes from
+  // facts.city. Lets a second creative pass on the same cities land in its own folder
+  // (e.g. "Dubai 2") instead of overwriting the first batch's copies.
+  const labelIdx = process.argv.indexOf('--campaign-label');
+  const campaignLabel = labelIdx >= 0 ? process.argv[labelIdx + 1] : undefined;
+  if (campaignLabel) console.log(`[runner] campaign label override → "${campaignLabel}"`);
+
   const runDir = path.join(DATA_RUNS_DIR, adId);
   console.log(`[runner] DATA_RUNS_DIR = ${DATA_RUNS_DIR}`);
   console.log(`[runner] run dir       = ${runDir}`);
@@ -141,7 +148,7 @@ async function main() {
   // Collect the finished ad into the repo-relative "UGC Campaign/<City>/<name>.mp4".
   // The raw data/runs/<adId>/output/9x16.mp4 stays in place as the source.
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-  const city = facts.city || 'Unknown';
+  const city = campaignLabel || facts.city || 'Unknown';
   const expName = facts.short_title || facts.title;
   const niceName = `${slug(expName)}_${facts.experience_id}_${userInput.angle}_${userInput.hook}_${userInput.persona}${suffix}.mp4`;
   const cityDir = path.join(UGC_CAMPAIGN_DIR, slug(city));

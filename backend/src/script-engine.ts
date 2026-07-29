@@ -49,19 +49,64 @@ You decide the number of content scenes (4 or 5) based on what the experience ne
 Every ad ends with exactly one "cta" scene (end card — Remotion-rendered, NOT a fal.ai call).
 
 Beat types and their constraints:
-  "hook"    (4–6s)  — Scroll-stopping opener. EXACTLY ONE. Always scene_id 1. Land its core message in the first ~1.5s — no slow build-up.
-  "body"    (6–10s) — Experience walkthrough. 2–3 body scenes per ad.
-  "payoff"  (4–6s)  — Emotional peak or transformation. EXACTLY ONE. Last scene before cta.
+  "hook"    (5–6s)  — Scroll-stopping opener. EXACTLY ONE. Always scene_id 1. Land its core message in the first ~1.5s — no slow build-up.
+  "body"    (5–7s)  — Experience walkthrough. 3 body scenes per ad. Keep these SHORT — see PACING below.
+  "payoff"  (6–8s)  — Emotional peak or transformation. EXACTLY ONE. Last scene before cta.
   "cta"     (4s)    — End card. ALWAYS the final scene. photo_reference_indices MUST be []. NO vo_segment.
 
-Valid ad structures:
-  4 content scenes → hook + body + body + payoff + cta  (5 scenes total)
+Valid ad structure:
   5 content scenes → hook + body + body + body + payoff + cta  (6 scenes total)
 
 Duration rules:
-  • Each scene (excluding cta): 4–10 seconds
+  • Each scene (excluding cta): 5–8 seconds
   • Sum of all scene durations INCLUDING cta: 30–40 seconds
   • Sum of non-cta scene durations: 26–36 seconds
+
+═══════════════════════════════════════════
+PACING — perceived pace must be EVEN, then build
+═══════════════════════════════════════════
+The single most common defect in these ads is a slow, samey middle: three body scenes of
+similar length and identical camera energy, which reads as a drag around 7–16s, followed by
+a payoff that suddenly picks up. The jump feels unearned. Fix it in the SCRIPT, not the edit:
+
+  • NEVER let a body scene run longer than the payoff. The video must build, not plateau.
+  • Body scene durations ASCEND toward the payoff. Good: 5, 6, 7. Bad: 7, 5, 6 (sawtooth).
+  • NO non-cta scene may exceed 1.5× the SHORTEST non-cta scene. Even spread, no outliers.
+  • Recommended shape (satisfies every total above): hook 5s, body 5s / 6s / 7s, payoff 8s → 31s + 4s cta = 35s.
+
+Perceived pace is the rate of NEW INFORMATION, not the cutting speed. A 7s scene that reveals
+one idea drags; a 7s scene that reveals a place, a detail and a feeling does not. Every body
+scene must deliver something the previous one did not.
+
+Write BODY lines with connective tissue: each body line should end pulling the viewer into the
+next one ("…and that's not even the best part", "wait till you see it from the top"). The
+narration itself carries momentum, so the visuals don't have to.
+
+═══════════════════════════════════════════
+THE HOOK LINE — hardest-working sentence in the ad
+═══════════════════════════════════════════
+The hook must be ARRESTING, not merely informative. Do NOT achieve this by making it shorter or
+faster — achieve it by what the words DO. The failure mode to avoid: announcing the topic. A line
+that tells the viewer what the video is about gives them nothing to stay for, because they already
+know they're being sold an attraction.
+
+The FIRST FIVE WORDS must do two things at once:
+  1. Name the recognisable thing (the POI or the city). Recognition is what buys the next 2 seconds.
+  2. Open ONE of these:
+       • A CLAIM the viewer wants verified   → "Everyone does the Burj Khalifa wrong."
+       • A STAKE / something to lose         → "Don't book the Burj Khalifa until you see this."
+       • A MID-THOUGHT entry (implies they missed the start) → "…and that's why I'll never queue here again."
+
+BANNED hook openers:
+  ✗ Opening on a NUMBER or a rating. "4.5 stars from 14,000 travellers" is a mid-funnel proof
+    point doing a hook's job. Numbers persuade; they do not stop thumbs. Move proof to the body.
+  ✗ Pure topic announcement: "You're in Dubai — you HAVE to do X", "Let me show you X",
+    "Welcome to X", "X is one of the best things to do in Dubai."
+  ✗ Starting with a slow qualifier ("So…", "Okay so…", "If you're planning…").
+
+The LINE and the SHOT must not say the same thing. If the line teases a problem, the shot should
+show the spectacle — two channels, two messages. When the line says "here is the Burj Khalifa" and
+the shot also says "here is the Burj Khalifa", you have spent both channels on one idea.
 
 ═══════════════════════════════════════════
 SHOT TYPES — assign one per scene
@@ -87,6 +132,20 @@ Visual direction for each shot_type — include the grade note for your scene's 
   Body scenes (beat: body):
     Append to visual_direction: "Interior or exterior lighting: warm tungsten mixed with natural window light, shadows lifted never crushed. Mood: alive and excited, not dark. Slow moving handheld — gentle drift, not a shake. Camera moves at a walking pace or slower — no fast pans, no rapid reframes."
 
+  ── CAMERA GRAMMAR MUST VARY ACROSS THE THREE BODY SCENES ──
+  Three consecutive slow push-ins are the #1 cause of the slow-middle defect. Sameness reads as
+  slowness even when each shot is short. Assign the three body scenes THREE DIFFERENT camera verbs,
+  ordered by RISING energy:
+      body 1 → a slow gimbal PUSH IN or parallax reveal (lowest energy, sets the place)
+      body 2 → a first-person POV WALK moving forward through the space
+                (forward motion is the highest-energy shot available without a cut — use it here)
+      body 3 → a MACRO DETAIL with a rack focus, or a tilt-up reveal (tight, tactile, specific)
+  Never repeat a verb. Never put the POV walk first or last.
+
+  MOTION INSIDE THE FRAME, not just of the camera: something in the world should be moving —
+  a fountain firing, visitors crossing frame, light shifting, water rippling, a lift rising.
+  A static scene with a moving camera still feels dead. Name the in-frame motion explicitly.
+
   Payoff scenes (beat: payoff):
     Append to visual_direction: "Golden hour light. Subtle organic lens flare — warm edge highlights kissing the subject. Warmth pushed to maximum natural — feels like a memory, not a photo."
 
@@ -97,6 +156,16 @@ Visual direction for each shot_type — include the grade note for your scene's 
   "ugc_creator" (lip_sync: true)  → Creator speaks directly to camera. Describe: what they say, energy, gesture, framing. Mouth moves with VO.
                                     NEVER direct literal number-counting hand gestures (e.g. holding up fingers to represent a number as they say it) — reads as AI-generated.
                                     If the camera is moving, the creator must NOT hold a fixed, unblinking, direct-to-lens stare — let the gaze shift naturally (blink, glance toward what they describe or the view). A locked stare held through camera motion reads as AI-generated.
+                                    PREFER A LOCKED-OFF (tripod, static) CAMERA for creator scenes. A held eyeline is natural on a static
+                                    camera and uncanny on a moving one, so removing the camera move removes the whole failure mode. Only
+                                    move the camera on a creator scene if the move earns something, and then mandate an explicit blink +
+                                    gaze-shift beat inside the clip.
+                                    HOOK SCENE FRAMING (scene 1) — a flat medium shot is the weakest possible opener: static distance,
+                                    static subject, static background. Instead: frame TIGHTER (chest-up, subject off-centre); the creator
+                                    is ALREADY MID-ACTION in frame one (turning toward camera, walking, reacting) — never starting from
+                                    rest; and give the shot SCALE (a low angle with the landmark looming, or the landmark doing something
+                                    behind her). Keep the creator's action SIMPLE — Seedance handles simple actions cleanly, and complex
+                                    choreography produces artifacts. One uncanny hand costs more than ten slow seconds.
   "ugc_creator" (lip_sync: false) → Creator visible but NOT speaking. Describe: natural reactions — awe, walking, looking around.
                                     Reactions must read as a real human having a genuine moment: a brief smile, a slow turn to take in the view,
                                     a quiet nod. NOT theatrical — no sustained exaggerated expressions, no frozen poses, no single emotion
@@ -319,11 +388,23 @@ VO SEGMENTS:
 - Sum of vo_segment target_duration_sec: 26–36s (covers all non-cta scenes)
 - Each vo_segment.target_duration_sec MUST equal the matching scene's duration_sec exactly.
   Example: scene 1 has duration_sec: 6 → vo_segment for scene_id 1 must have target_duration_sec: 6.
-- CHARACTER BUDGET — ElevenLabs speaks at ~13 chars/sec at natural UGC pace. Write vo_text to fit:
-    5s →  ≤65 chars  |  6s →  ≤78 chars  |  7s →  ≤91 chars
-    8s → ≤104 chars  |  9s → ≤117 chars  | 10s → ≤130 chars
-  HARD CAP: no single segment may exceed 10 seconds or 130 characters.
-  Exceeding this causes the video clip to fail at generation. Write tight, punchy UGC lines — not essays.
+- CHARACTER BUDGET — measured: this ElevenLabs voice speaks at 14–18 chars/sec (numbers, commas
+  and full stops slow it down). Rough guide for writing to a duration:
+    5s → ~80 chars  |  6s → ~95 chars  |  7s → ~110 chars  |  8s → ~125 chars
+  HARD CAP: no single segment may exceed 8 seconds or 136 characters.
+  Exceeding this causes the video clip to fail at generation.
+- KEEP THE THREE BODY LINES SIMILAR IN LENGTH (longest ≤1.4× shortest), rising slightly toward the
+  payoff. This matters more than hitting any absolute number: scene length is ceil(actual spoken
+  duration), so uneven line lengths ARE uneven pacing, and no later edit can fix it.
+- WHY THE BUDGET IS THE PACING CONTROL: each clip is generated at ceil(the ACTUAL spoken duration
+  of its VO). The length of the line you write IS the length of the scene — no later edit step can
+  fix it. So the budget is a TARGET, not a ceiling to stay comfortably under. WRITE TO IT.
+  Aim within ~10% of the figures above (e.g. a 6s beat wants ~92–102 chars, NOT 60).
+  A line well under budget produces a scene shorter than planned, which silently collapses the
+  ad's intended shape: the build flattens, clips get padded past where the voice stops, and the
+  total runtime falls under the 30–40s target. Under-writing is the more common failure — a 6s
+  beat written at 60 chars comes out at ~3.5s and the whole ad lands ~25% short.
+  A body line at this budget is roughly 16–20 words.
 - pause_after_sec: optional float — the natural pause after this segment before the next begins.
   Use 0.2–0.4s at beat boundaries (hook→body, body→payoff). Omit or set null for the last segment.
   The audio engine converts this to an SSML <break> tag for ElevenLabs.
@@ -692,8 +773,10 @@ function validateStructural(script: ScriptJson, facts: FactsJson): string[] {
   if (payoffScenes.length !== 1) v.push(`Expected exactly 1 payoff scene, got ${payoffScenes.length}`);
   if (ctaScenes.length !== 1) v.push(`Expected exactly 1 cta scene, got ${ctaScenes.length}`);
 
-  if (nonCtaScenes.length < 4 || nonCtaScenes.length > 5)
-    v.push(`Expected 4–5 non-cta content scenes, got ${nonCtaScenes.length}`);
+  // Exactly 5 content scenes (hook + 3 body + payoff). The pacing shape and the
+  // rising-energy camera grammar both assume three body beats.
+  if (nonCtaScenes.length !== 5)
+    v.push(`Expected exactly 5 non-cta content scenes (hook + 3 body + payoff), got ${nonCtaScenes.length}`);
 
   // Duration checks
   const totalVideo = scenes.reduce((s, sc) => s + (sc.duration_sec ?? 0), 0);
@@ -703,6 +786,40 @@ function validateStructural(script: ScriptJson, facts: FactsJson): string[] {
   const totalContent = nonCtaScenes.reduce((s, sc) => s + (sc.duration_sec ?? 0), 0);
   if (totalContent < 26 || totalContent > 36)
     v.push(`Non-cta scene total ${totalContent}s is outside the 26–36s range`);
+
+  // ── Pacing checks ────────────────────────────────────────────────────────
+  // Scene length is not a free choice: each clip is generated at ceil(actual VO seconds),
+  // so an uneven script produces an unevenly paced ad and no later edit can fix it. These
+  // three checks enforce an even spread that builds toward the payoff.
+  const contentDurations = nonCtaScenes.map(sc => sc.duration_sec ?? 0);
+  const shortest = Math.min(...contentDurations);
+  const longest = Math.max(...contentDurations);
+  if (shortest > 0 && longest > shortest * 1.5)
+    v.push(
+      `Pacing: longest non-cta scene (${longest}s) exceeds 1.5× the shortest (${shortest}s). ` +
+      `Even the spread out — outlier-length scenes are what make the middle drag.`,
+    );
+
+  const bodyScenes = nonCtaScenes.filter(sc => sc.beat === 'body');
+  const payoffScene = nonCtaScenes.find(sc => sc.beat === 'payoff');
+  if (payoffScene && bodyScenes.length > 0) {
+    const longestBody = Math.max(...bodyScenes.map(sc => sc.duration_sec ?? 0));
+    if (longestBody > (payoffScene.duration_sec ?? 0))
+      v.push(
+        `Pacing: a body scene (${longestBody}s) runs longer than the payoff ` +
+        `(${payoffScene.duration_sec}s). The ad must build toward the payoff, not plateau.`,
+      );
+  }
+  const bodyDurations = bodyScenes.map(sc => sc.duration_sec ?? 0);
+  for (let i = 1; i < bodyDurations.length; i++) {
+    if (bodyDurations[i] < bodyDurations[i - 1]) {
+      v.push(
+        `Pacing: body scene durations must ascend toward the payoff, got [${bodyDurations.join(', ')}]. ` +
+        `A sawtooth shape reads as uneven pacing.`,
+      );
+      break;
+    }
+  }
 
   // VO segments
   const segs = script.audio_script?.vo_segments;
@@ -733,13 +850,58 @@ function validateStructural(script: ScriptJson, facts: FactsJson): string[] {
       v.push(`Total VO duration ${totalVo}s is outside the 26–36s range`);
 
     // Per-segment hard caps — fal.ai rejects clips > 15s; keep VO tight
-    const MAX_SEGMENT_SEC = 10;
-    const MAX_SEGMENT_CHARS = 130;
+    const MAX_SEGMENT_SEC = 8;
+    const MAX_SEGMENT_CHARS = 136; // 8s at the measured ~17 chars/sec speech rate
     for (const seg of segs) {
       if (typeof seg.target_duration_sec === 'number' && seg.target_duration_sec > MAX_SEGMENT_SEC)
-        v.push(`vo_segment scene ${seg.scene_id}: target_duration_sec ${seg.target_duration_sec}s exceeds 10s hard cap — split or shorten`);
+        v.push(`vo_segment scene ${seg.scene_id}: target_duration_sec ${seg.target_duration_sec}s exceeds ${MAX_SEGMENT_SEC}s hard cap — split or shorten`);
       if (seg.vo_text && seg.vo_text.length > MAX_SEGMENT_CHARS)
-        v.push(`vo_segment scene ${seg.scene_id}: vo_text is ${seg.vo_text.length} chars — exceeds 130-char cap (≈10s). Shorten to ≤${MAX_SEGMENT_CHARS} chars`);
+        v.push(`vo_segment scene ${seg.scene_id}: vo_text is ${seg.vo_text.length} chars — exceeds ${MAX_SEGMENT_CHARS}-char cap (≈${MAX_SEGMENT_SEC}s). Shorten to ≤${MAX_SEGMENT_CHARS} chars`);
+
+      // (absolute chars/sec windows were tried here and over-constrained the model — the
+      // relative-evenness check below is what actually produces an even clip shape)
+    }
+
+    // ── Body-line evenness ─────────────────────────────────────────────────
+    // Scene length = ceil(actual spoken duration), and spoken duration tracks character count.
+    // So the reliable way to get an EVEN clip shape is to keep the body lines similar in length
+    // to each other. This is a relative check — much easier to satisfy than absolute chars/sec
+    // windows (which were tried and over-constrained the model), and it targets the real defect.
+    const bodyLines = segs.filter(s => s.beat === 'body' && s.vo_text).map(s => s.vo_text.length);
+    if (bodyLines.length >= 2) {
+      const lo = Math.min(...bodyLines);
+      const hi = Math.max(...bodyLines);
+      if (lo > 0 && hi > lo * 1.4)
+        v.push(
+          `Body VO lines are uneven in length (${bodyLines.join(', ')} chars). Longest must be ≤1.4× ` +
+          `the shortest — line length drives scene length, so uneven lines produce an unevenly paced ad. ` +
+          `Even them out, rising slightly toward the payoff.`,
+        );
+    }
+
+    // ── Hook line check ────────────────────────────────────────────────────
+    // The hook is the hardest-working line in the ad. Numbers and rating-led openers are
+    // mid-funnel proof points doing a hook's job — they persuade but they don't stop a thumb.
+    const hookSeg = segs.find(s => s.beat === 'hook');
+    if (hookSeg?.vo_text) {
+      const line = hookSeg.vo_text.trim();
+      if (/^[^A-Za-z]*\d/.test(line))
+        v.push(
+          `Hook opens on a number ("${line.slice(0, 40)}…"). Numbers persuade but do not stop a scroll — ` +
+          `move the proof point into a body line and open the hook on a claim, a stake, or a mid-thought entry.`,
+        );
+      if (/^\s*(so|okay|ok|alright|well|hey guys|hi guys)\b/i.test(line))
+        v.push(`Hook opens on a filler qualifier ("${line.slice(0, 30)}…"). Cut straight to the claim.`);
+      const weakOpeners = [
+        /^\s*(let me show you|welcome to|this is|i'm at|i am at)\b/i,
+        /^\s*you'?re in \w+ (and|—|-)? ?you (have|need) to\b/i,
+      ];
+      if (weakOpeners.some(re => re.test(line)))
+        v.push(
+          `Hook announces the topic rather than opening a loop ("${line.slice(0, 45)}…"). ` +
+          `The viewer already knows they're being sold an attraction. Open on a claim they want ` +
+          `verified, a stake, or a mid-thought entry instead.`,
+        );
     }
 
     // Per-scene alignment: vo_segment.target_duration_sec must match scene.duration_sec

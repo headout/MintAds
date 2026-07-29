@@ -89,6 +89,54 @@ async function main() {
   const vo = await generateAllVoSegments(script, adId, runId);
   console.log(`[prep] audio OK — ${vo.length} VO segments`);
 
+  // Planned-vs-actual pacing report. Each clip is generated at ceil(actual VO seconds), so any
+  // drift here is drift in the finished ad's shape — worth seeing before spending on clips.
+  const planned = new Map(script.audio_script.vo_segments.map(s => [s.scene_id, s.target_duration_sec]));
+  let plannedTotal = 0;
+  let actualTotal = 0;
+  const drifted: string[] = [];
+  for (const seg of vo) {
+    const p = planned.get(seg.scene_id) ?? 0;
+    plannedTotal += p;
+    actualTotal += seg.duration_sec;
+    const d = seg.duration_sec - p;
+    if (Math.abs(d) >= 1.5) drifted.push(`s${seg.scene_id} ${p}s→${seg.duration_sec.toFixed(1)}s`);
+  }
+  // The clip lengths the assembly will actually use: ceil(actual VO), floored at Seedance's 4s min.
+  const clipShape = [...vo]
+    .sort((a, b) => a.scene_id - b.scene_id)
+    .map(s => Math.max(4, Math.ceil(s.duration_sec)));
+  const clipTotal = clipShape.reduce((n, c) => n + c, 0);
+  const spread = Math.max(...clipShape) / Math.min(...clipShape);
+
+  console.log(
+    `[prep] pacing: planned ${plannedTotal}s vs actual ${actualTotal.toFixed(1)}s | ` +
+    `clip shape [${clipShape.join(', ')}] = ${clipTotal}s + 4s end card = ${clipTotal + 4}s | ` +
+    `spread ${spread.toFixed(2)}×`,
+  );
+  if (drifted.length) console.warn(`[prep] ⚠ VO drift ≥1.5s on: ${drifted.join(', ')}`);
+
+  // SHAPE GATE. Scene lengths come from actual TTS output, which varies 14–18 chars/sec and so
+  // cannot be fully predicted from the script. Validating the plan is not enough — this checks
+  // what the ad will REALLY be and fails BEFORE any Seedance credits are spent, so the caller can
+  // simply re-run prep for a fresh draw. Thresholds are slightly looser than the script-side rules
+  // to allow for normal TTS variance.
+  const MAX_SPREAD = 1.6;
+  const MIN_TOTAL = 26;
+  const MAX_TOTAL = 36;
+  const problems: string[] = [];
+  if (spread > MAX_SPREAD)
+    problems.push(`clip-length spread ${spread.toFixed(2)}× exceeds ${MAX_SPREAD}× (shape [${clipShape.join(', ')}]) — the long scenes will drag`);
+  if (clipTotal < MIN_TOTAL || clipTotal > MAX_TOTAL)
+    problems.push(`content total ${clipTotal}s is outside ${MIN_TOTAL}–${MAX_TOTAL}s`);
+  if (problems.length) {
+    throw new Error(
+      `Pacing shape gate failed (no clips generated, nothing wasted):\n  • ${problems.join('\n  • ')}\n` +
+      `Re-run prep for a fresh script draw.`,
+    );
+  }
+  console.log('[prep] pacing shape gate PASSED ✅');
+
   console.log(`[prep] DONE ✅  run dir: ${DATA_RUNS_DIR}/${adId}`);
   await db.end();
 }

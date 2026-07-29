@@ -9,8 +9,12 @@ const MUSIC_FILES: Record<string, string> = {
 };
 
 // Background-music levels: ducked hard under dialogue, swelled on the (dialogue-free) end card.
+// The bed also rises gently across the body block (see the volume fn below): the mid-section is
+// where perceived pace sags, and a slow build adds felt momentum without touching the edit.
+// END_CARD level is deliberately modest — the end card was reported as "too loud" at 0.18.
 const DUCKED_MUSIC_VOL = 0.10;
-const END_CARD_MUSIC_VOL = 0.18;
+const BODY_PEAK_MUSIC_VOL = 0.14;
+const END_CARD_MUSIC_VOL = 0.15;
 
 export interface VoSegmentDef {
   sceneId: number;
@@ -68,6 +72,11 @@ export const AdComposition: React.FC<AdProps> = ({
   });
   const endCardStartFrame = acc;
   const endCardDurationFrames = Math.round(4 * fps);
+
+  // End of the hook clip — the music bed stays ducked through the hook, then builds across the
+  // body block. Falls back to the first clip (or frame 0) if no scene is tagged as the hook.
+  const hookClip = clipsWithOffsets.find(c => c.beat === 'hook') ?? clipsWithOffsets[0];
+  const hookEndFrame = hookClip ? hookClip.startFrame + hookClip.durationFrames : 0;
 
   // Map sceneId → clip startFrame and durationFrames for VO placement and bounding
   const sceneStartFrame = new Map<number, number>(
@@ -200,8 +209,13 @@ export const AdComposition: React.FC<AdProps> = ({
           volume={(f) =>
             interpolate(
               f,
-              [endCardStartFrame, endCardStartFrame + Math.round(0.4 * fps)],
-              [DUCKED_MUSIC_VOL, END_CARD_MUSIC_VOL],
+              [
+                0,                                              // hook — ducked hard under the opening line
+                Math.round(hookEndFrame),                       // body block starts
+                endCardStartFrame,                              // body peak, just before the payoff resolves
+                endCardStartFrame + Math.round(0.4 * fps),      // ease into the end card
+              ],
+              [DUCKED_MUSIC_VOL, DUCKED_MUSIC_VOL, BODY_PEAK_MUSIC_VOL, END_CARD_MUSIC_VOL],
               { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' },
             )
           }
